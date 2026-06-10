@@ -161,4 +161,81 @@
             </div>
         }
     </div>
+
+
+
+    <hr class="my-5" />
+
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card border-primary shadow">
+                <div class="card-header bg-primary text-white d-flex align-items-center">
+                    <h5 class="mb-0">🧠 Asistente Virtual IA (Azure OpenAI + API HTTP)</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted">¿Tienes dudas sobre el examen o la agenda de los artistas? Pregúntale a nuestro modelo Serverless.</p>
+
+                    <div class="input-group mb-3">
+                        <input type="text" id="txtPregunta" class="form-control form-control-lg" placeholder="Ej: ¿Quién actúa en el evento de Gira Gallega 2023?">
+                        <button class="btn btn-success btn-lg" type="button" id="btnPreguntar">Enviar Consulta</button>
+                    </div>
+
+                    <div id="loadingIa" class="text-primary d-none my-3 align-items-center">
+                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                        <strong>Procesando tu consulta en AWS Lambda...</strong>
+                    </div>
+
+                    <div id="respuestaIa" class="alert alert-secondary d-none mt-3 shadow-sm p-3" style="white-space: pre-line; background-color: #f8f9fa; border-left: 5px solid #6c757d;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
+
+@section Scripts {
+    <script>
+        document.getElementById("btnPreguntar").addEventListener("click", async () => {
+            const inputPregunta = document.getElementById("txtPregunta");
+            const pregunta = inputPregunta.value.trim();
+
+            if (!pregunta) {
+                alert("⚠️ Por favor, introduce una pregunta para la IA.");
+                return;
+            }
+
+            const loader = document.getElementById("loadingIa");
+            const contenedorRespuesta = document.getElementById("respuestaIa");
+
+            loader.classList.remove("d-none");
+            loader.classList.add("d-flex");
+            contenedorRespuesta.classList.add("d-none");
+
+            try {
+                const endpointUrl = "https://ab80ukxrk1.execute-api.us-east-1.amazonaws.com/preguntar";
+                const response = await fetch(endpointUrl, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ Pregunta: pregunta })
+                });
+
+                if (!response.ok) throw new Error("Error en la respuesta del servidor.");
+
+                const data = await response.json();
+
+                contenedorRespuesta.innerText = data.respuesta;
+                contenedorRespuesta.classList.remove("d-none");
+            }
+            catch (error) {
+                contenedorRespuesta.innerText = "❌ No se ha podido obtener respuesta de la IA. Comprueba los logs de tu AWS Lambda.";
+                contenedorRespuesta.classList.remove("d-none");
+            }
+            finally {
+                loader.classList.add("d-none");
+                loader.classList.remove("d-flex");
+            }
+        });
+    </script>
+}
